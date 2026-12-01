@@ -57,11 +57,17 @@ function archiveSource(input: {
   episodeId?: string;
   seasonNumber?: number;
   episodeNumber?: number;
-  playbackAssetId: string;
+  /** Internet Archive item identifier */
+  archiveId: string;
+  /** Exact file inside the item → direct-file playback (cineverse_mp4) */
+  archiveFile?: string;
   contentKind: "full_movie" | "full_episode";
   evidence: string;
   notes?: string;
 }): PlaybackSourceDocument {
+  const playbackAssetId = input.archiveFile
+    ? `https://archive.org/download/${input.archiveId}/${encodeURIComponent(input.archiveFile)}`
+    : `archive:${input.archiveId}`;
   return {
     id: input.id,
     titleId: input.titleId,
@@ -70,7 +76,7 @@ function archiveSource(input: {
     episodeNumber: input.episodeNumber,
     sourceType: "public_domain",
     providerName: "Internet Archive",
-    playbackAssetId: input.playbackAssetId,
+    playbackAssetId,
     contentKind: input.contentKind,
     status: "approved",
     rightsHolder: "Public domain / free archival print (US)",
@@ -96,7 +102,7 @@ const movieSources: PlaybackSourceDocument[] = FREE_FULL_MOVIES.flatMap((m) =>
     archiveSource({
       id: `ps_movie_${m.seedId}_${i}`,
       titleId,
-      playbackAssetId: `archive:${m.archiveId}`,
+      archiveId: m.archiveId,
       contentKind: "full_movie",
       evidence: m.evidence,
       notes: `Free full film · ${m.title} (${m.year})`,
@@ -123,7 +129,8 @@ const showSources: PlaybackSourceDocument[] = FREE_FULL_SHOWS.flatMap((show) =>
         episodeId,
         seasonNumber: ep.seasonNumber,
         episodeNumber: ep.episodeNumber,
-        playbackAssetId: `archive:${ep.archiveId}`,
+        archiveId: ep.archiveId,
+        archiveFile: ep.archiveFile,
         contentKind: "full_episode",
         evidence: show.evidence,
         notes: `Free full episode · ${show.title} S${ep.seasonNumber}E${ep.episodeNumber} · ${ep.name}`,

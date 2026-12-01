@@ -3,7 +3,7 @@
  * Opens official platform search / JustWatch deep links — never pirate embeds.
  *
  * Primary: Tubi
- * Secondary: Pluto TV, Amazon Freevee
+ * Secondary: Pluto TV, Amazon Prime Video (Freevee catalog, ads)
  */
 
 import type { Content, WatchProvider } from "@/types/content";
@@ -59,14 +59,16 @@ export const LEGAL_FREE_PLATFORMS: FreeStreamPlatform[] = [
     priority: 2,
   },
   {
+    // Amazon Freevee shut down in 2024 — its free-with-ads catalog merged
+    // into Prime Video. Historical TMDB Freevee / IMDb TV listings still map
+    // here; the link now lands on Amazon's Prime Video search.
     id: "freevee",
-    name: "Amazon Freevee",
-    shortName: "Freevee",
-    // Freevee / IMDb TV variants on TMDB
+    name: "Amazon Prime Video (Freevee)",
+    shortName: "Prime Video",
     tmdbProviderIds: [613, 1825, 2100],
     nameMatch: /\bfreevee\b|\bimdb\s*tv\b/i,
     searchUrl: (title, year) => {
-      const q = [title, year, "freevee"].filter(Boolean).join(" ");
+      const q = [title, year].filter(Boolean).join(" ");
       return `https://www.amazon.com/s?k=${encodeURIComponent(q)}&i=instant-video`;
     },
     homeUrl: "https://www.amazon.com/gp/video/storefront",

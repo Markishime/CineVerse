@@ -105,7 +105,9 @@ async function openProfile() {
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   vi.clearAllMocks();
-  localStorage.clear();
+  // Node ≥26 exposes no localStorage without --localstorage-file; the page
+  // under test never reads it, so clear only when a storage exists.
+  globalThis.localStorage?.clear?.();
   vi.mocked(fetchLibrary).mockResolvedValue({ items: [] });
   vi.mocked(fetchFavorites).mockResolvedValue({ items: [] });
 });
