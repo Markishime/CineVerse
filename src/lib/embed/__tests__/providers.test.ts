@@ -70,6 +70,7 @@ describe("embed provider order", () => {
       expect(animeProviders.map((p) => p.id)).toEqual([
         ...movieProviders.map((p) => p.id),
         "cinezo",
+        "hianime",
         "anidb",
       ]);
       for (const provider of movieProviders) {
@@ -86,7 +87,7 @@ describe("embed provider order", () => {
       mal: 1,
       animeFormat: "TV",
     });
-    expect(providers.map((p) => p.id)).toEqual(["cinezo", "anidb"]);
+    expect(providers.map((p) => p.id)).toEqual(["cinezo", "hianime", "anidb"]);
   });
 
   it("leads the chain with the AniDB stream for adults-only anime", () => {
@@ -118,6 +119,7 @@ describe("embed provider order", () => {
       "vidsrcpm",
       "autoembed",
       "cinezo",
+      "hianime",
     ]);
   });
 
@@ -158,18 +160,18 @@ describe("embed provider order", () => {
         season: 2,
         episode: 3,
       }),
-    ).toBe("https://player.autoembed.co/embed/tv/85937/2-3/");
+    ).toBe("https://player.autoembed.co/embed/tv/85937/2-3/?quality=1080p");
     expect(buildEmbedUrl("autoembed", 372058, "movie")).toBe(
-      "https://player.autoembed.co/embed/movie/372058",
+      "https://player.autoembed.co/embed/movie/372058?quality=1080p",
     );
   });
 
   it("keeps the verified VidFast URL formats", () => {
     expect(buildEmbedUrl("vidfast", 550, "movie")).toBe(
-      "https://vidfast.vc/movie/550?autoPlay=true",
+      "https://vidfast.vc/movie/550?autoPlay=true&quality=1080p",
     );
     expect(buildEmbedUrl("vidfast", 1399, "tv", 2, 3)).toBe(
-      "https://vidfast.vc/tv/1399/2/3?autoPlay=true",
+      "https://vidfast.vc/tv/1399/2/3?autoPlay=true&quality=1080p",
     );
     expect(buildEmbedUrl("vidsrcpm", 550, "movie")).toBe(
       "https://vidsrc.pm/embed/movie/550",

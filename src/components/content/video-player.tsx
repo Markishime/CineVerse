@@ -61,6 +61,8 @@ interface VideoPlayerProps {
   className?: string;
   onProviderLoad?: (providerId: EmbedProviderId) => void;
   onAllFailed?: () => void;
+  /** Fired when the current episode/video finishes playing (ended signal from iframe) */
+  onEpisodeEnd?: () => void;
 }
 
 type PlayerStatus = "loading" | "loaded" | "error" | "all_failed";
@@ -125,6 +127,7 @@ export function VideoPlayer({
   className,
   onProviderLoad,
   onAllFailed,
+  onEpisodeEnd,
 }: VideoPlayerProps) {
   const settings = useAuthStore((s) => s.settings);
   const isAnime = contentType === "anime";
@@ -697,10 +700,22 @@ export function VideoPlayer({
       ) {
         advanceToNextProvider("Title not found on this server");
       }
+
+      // Video finished — notify parent so play-next can start the countdown.
+      if (
+        msg === "ended" ||
+        msg === "finish" ||
+        msg.includes("video_ended") ||
+        msg.includes("playback_ended")
+      ) {
+        clearTimers();
+        onEpisodeEnd?.();
+        return;
+      }
     }
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [activeProvider, embedUrl, advanceToNextProvider, clearTimers]);
+  }, [activeProvider, embedUrl, advanceToNextProvider, clearTimers, onEpisodeEnd]);
 
   const handleIframeLoad = useCallback(() => {
     if (loadTimerRef.current) {

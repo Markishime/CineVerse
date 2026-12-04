@@ -64,3 +64,5 @@ functions/node_modules/
 .vercel
 
 debug.log
+
+# local env secrets.env*.local

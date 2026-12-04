@@ -297,6 +297,12 @@ export function WatchTvClient({
             );
             setCountdown(null);
           }}
+          onEpisodeEnd={() => {
+            // Auto-start the next-episode countdown when the video finishes.
+            if (nextEpisode) {
+              setCountdown(10);
+            }
+          }}
         />
 
         {/* Next episode auto-play countdown */}

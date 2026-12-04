@@ -12,7 +12,7 @@ export type LiveActionProviderId =
 export const LIVE_ACTION_EMBED_PROVIDERS: EmbedProvider[] = [
   {
     id: "2embedcc",
-    name: "2Embed CC",
+    name: "Player 6",
     supportsTv: true,
     // https://www.2embed.cc/#api — differs from the .online/.skin endpoints.
     // The documented TV route uses &s= and &e= in the path, without a '?'.
@@ -22,7 +22,7 @@ export const LIVE_ACTION_EMBED_PROVIDERS: EmbedProvider[] = [
   },
   {
     id: "vidrock",
-    name: "VidRock",
+    name: "Player 7",
     supportsTv: true,
     // https://vidrock.net/ — TMDB movie and episode embed documentation.
     movieUrl: (id) => `https://vidrock.net/movie/${id}`,
@@ -31,7 +31,7 @@ export const LIVE_ACTION_EMBED_PROVIDERS: EmbedProvider[] = [
   },
   {
     id: "vidsrcsh",
-    name: "VidSrc SH",
+    name: "Player 8",
     supportsTv: true,
     // https://vidsrc.sh/vidsrc/docs/ — numeric TMDB IDs are supported.
     movieUrl: (id) => `https://vidsrc.sh/embed/movie/${id}`,
@@ -40,7 +40,7 @@ export const LIVE_ACTION_EMBED_PROVIDERS: EmbedProvider[] = [
   },
   {
     id: "multiembed",
-    name: "MultiEmbed",
+    name: "Player 9",
     supportsTv: true,
     // https://www.superembed.stream/ — the simple iframe integration.
     // tmdb=1 is required: without it numeric IDs are treated as IMDb IDs.
@@ -50,7 +50,7 @@ export const LIVE_ACTION_EMBED_PROVIDERS: EmbedProvider[] = [
   },
   {
     id: "vidlink",
-    name: "VidLink",
+    name: "Player 10",
     supportsTv: true,
     // https://vidlink.pro/ — TMDB ids in the path.
     // Movie: /movie/{id}   TV: /tv/{id}/{season}/{episode}
@@ -62,7 +62,7 @@ export const LIVE_ACTION_EMBED_PROVIDERS: EmbedProvider[] = [
   },
   {
     id: "vidsrcto",
-    name: "VidSrc",
+    name: "Player 11",
     supportsTv: true,
     // https://vidsrc.to/ — TMDB ids in the path. The player resolves through
     // vsembed.ru, which requires a click to start in some browsers.

@@ -41,14 +41,9 @@ describe("Storage rules file", () => {
   const rulesPath = path.join(process.cwd(), "storage.rules");
   const rules = fs.readFileSync(rulesPath, "utf8");
 
-  it("denies by default and protects rights path", () => {
+  it("denies all storage access (Firebase Storage removed from project)", () => {
     expect(rules).toContain("allow read, write: if false");
-    expect(rules).toContain("match /rights/{contentId}/{fileName}");
-    expect(rules).toContain("isAdmin()");
-  });
-
-  it("validates avatar size and type", () => {
-    expect(rules).toContain("isImage()");
-    expect(rules).toContain("under5mb()");
+    expect(rules).not.toContain("match /rights/{contentId}/{fileName}");
+    expect(rules).not.toContain("isImage()");
   });
 });

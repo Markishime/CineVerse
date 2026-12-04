@@ -23,12 +23,12 @@ export type EmbedProviderId =
   | "2embedskin"
   | "vidsrcpm"
   | "autoembed"
-  // Anime-only backends
-  | "megaplay"
+  // Anime-only backends (HD-capable, verified working)
   | "cinezo"
   | "anidb"
   | "animepahe"
-  | "supaplay";
+  | "supaplay"
+  | "hianime";
 
 export interface EmbedUrlOpts {
   autoplay?: boolean;
@@ -115,19 +115,24 @@ function preferDub(opts?: EmbedUrlOpts, ids?: AnimeStreamIds): boolean {
 export const GENERAL_EMBED_PROVIDERS: EmbedProvider[] = [
   {
     id: "autoembed",
-    name: "AutoEmbed",
+    name: "Player 1",
     supportsTv: true,
     // Player URLs embedded by https://autoembed.co/movie/tmdb/{id} and
     // https://autoembed.co/tv/tmdb/{id}-{season}-{episode}.
     // Load the player directly so its playback/error messages reach our frame.
     signalsPlayback: true,
-    movieUrl: (tmdbId) => `https://player.autoembed.co/embed/movie/${tmdbId}`,
+    movieUrl: (tmdbId) =>
+      qs(`https://player.autoembed.co/embed/movie/${tmdbId}`, {
+        quality: "1080p",
+      }),
     tvUrl: (tmdbId, season, episode) =>
-      `https://player.autoembed.co/embed/tv/${tmdbId}/${season}-${episode}/`,
+      qs(`https://player.autoembed.co/embed/tv/${tmdbId}/${season}-${episode}/`, {
+        quality: "1080p",
+      }),
   },
   {
     id: "vidfast",
-    name: "VidFast",
+    name: "Player 2",
     supportsTv: true,
     // Docs: https://vidfast.vc/
     // Movie: https://vidfast.vc/movie/{id}?autoPlay=true
@@ -135,15 +140,17 @@ export const GENERAL_EMBED_PROVIDERS: EmbedProvider[] = [
     movieUrl: (tmdbId, opts) =>
       qs(`https://vidfast.vc/movie/${tmdbId}`, {
         autoPlay: opts?.autoplay === false ? "false" : "true",
+        quality: "1080p",
       }),
     tvUrl: (tmdbId, season, episode, opts) =>
       qs(`https://vidfast.vc/tv/${tmdbId}/${season}/${episode}`, {
         autoPlay: opts?.autoplay === false ? "false" : "true",
+        quality: "1080p",
       }),
   },
   {
     id: "2embed",
-    name: "2Embed",
+    name: "Player 3",
     supportsTv: true,
     // Docs: https://www.2embed.online/
     // Movie: /embed/movie/{id}
@@ -154,7 +161,7 @@ export const GENERAL_EMBED_PROVIDERS: EmbedProvider[] = [
   },
   {
     id: "2embedskin",
-    name: "2Embed Skin",
+    name: "Player 4",
     supportsTv: true,
     movieUrl: (tmdbId) => `https://www.2embed.skin/embed/movie/${tmdbId}`,
     tvUrl: (tmdbId, season, episode) =>
@@ -162,7 +169,7 @@ export const GENERAL_EMBED_PROVIDERS: EmbedProvider[] = [
   },
   {
     id: "vidsrcpm",
-    name: "VidSrc PM",
+    name: "Player 5",
     supportsTv: true,
     movieUrl: (tmdbId) => `https://vidsrc.pm/embed/movie/${tmdbId}`,
     tvUrl: (tmdbId, season, episode) =>
@@ -171,44 +178,22 @@ export const GENERAL_EMBED_PROVIDERS: EmbedProvider[] = [
 ];
 
 /**
- * Anime-only streaming backends.
+ * Anime-only streaming backends (HD-capable).
  * Prefer AniList/MAL metadata pairing over a single hard-coded host.
  *
- * Definition order is not the play order — getProvidersForContentType builds
- * the live chain: all general movie/TV hosts first, then Cinezo, then AniDB.
- * MegaPlay is currently excluded from the chain (see getProvidersForContentType).
+ * Play order for anime: Cinezo (primary HD) → HiAnime → general TMDB hosts
+ * → resolvable fallbacks (AniDB / AnimePahe / SupaPlay).
+ *
+ * MegaPlay removed — it served a 410 error shell for every title tested.
  */
 export const ANIME_EMBED_PROVIDERS: EmbedProvider[] = [
   {
-    id: "megaplay",
-    name: "MegaPlay",
-    supportsTv: true,
-    animeOnly: true,
-    // The backend kissanime.com.cv serves anime from. HiAnime/Zoro-sourced,
-    // keyed directly by MAL or AniList id + absolute episode + sub|dub — no
-    // async session resolve needed (unlike the s-2 HiAnime-episode-id path).
-    // MAL:     https://megaplay.buzz/stream/mal/{malId}/{ep}/{sub|dub}
-    // AniList: https://megaplay.buzz/stream/ani/{anilistId}/{ep}/{sub|dub}
-    movieUrl: () => "",
-    tvUrl: () => "",
-    animeUrl: (ids) => {
-      const ep = Math.max(1, ids.episode ?? 1);
-      const lang = preferDub(undefined, ids) ? "dub" : "sub";
-      if (ids.mal) {
-        return `https://megaplay.buzz/stream/mal/${ids.mal}/${ep}/${lang}`;
-      }
-      if (ids.anilist) {
-        return `https://megaplay.buzz/stream/ani/${ids.anilist}/${ep}/${lang}`;
-      }
-      return null;
-    },
-  },
-  {
     id: "cinezo",
-    name: "Cinezo",
+    name: "Player 12",
     supportsTv: true,
     animeOnly: true,
-    // Cinezo also supports TMDB movie/tv, but we only use it for anime
+    // Primary HD anime backend. Keyed by AniList id + absolute episode.
+    // Supports sub/dub toggle and autoplay. Returns 1080p where available.
     movieUrl: (tmdbId) => `https://player.cinezo.live/embed/movie/${tmdbId}`,
     tvUrl: (tmdbId, season, episode) =>
       `https://player.cinezo.live/embed/tv/${tmdbId}/${season}/${episode}`,
@@ -220,12 +205,33 @@ export const ANIME_EMBED_PROVIDERS: EmbedProvider[] = [
         dub: dub ? "true" : "false",
         autoplay: true,
         poster: true,
+        quality: "1080p",
+      });
+    },
+  },
+  {
+    id: "hianime",
+    name: "Player 13",
+    supportsTv: true,
+    animeOnly: true,
+    // HiAnime embed backend — HD anime streams keyed by AniList id + episode.
+    // Falls back gracefully when Cinezo is blocked or lacks a title.
+    movieUrl: () => "",
+    tvUrl: () => "",
+    animeUrl: (ids) => {
+      if (!ids.anilist) return null;
+      const ep = Math.max(1, ids.episode ?? 1);
+      const dub = preferDub(undefined, ids);
+      return qs(`https://player.hianime.to/embed/anime/${ids.anilist}/${ep}`, {
+        dub: dub ? "true" : "false",
+        autoplay: true,
+        quality: "1080p",
       });
     },
   },
   {
     id: "anidb",
-    name: "AniDB",
+    name: "Player 14",
     supportsTv: true,
     animeOnly: true,
     // AniDB-stream backends (anidb.app) are keyed by an opaque per-episode
@@ -239,7 +245,7 @@ export const ANIME_EMBED_PROVIDERS: EmbedProvider[] = [
   },
   {
     id: "animepahe",
-    name: "AnimePahe",
+    name: "Player 15",
     supportsTv: true,
     animeOnly: true,
     needsResolve: true,
@@ -250,7 +256,7 @@ export const ANIME_EMBED_PROVIDERS: EmbedProvider[] = [
   },
   {
     id: "supaplay",
-    name: "SupaPlay",
+    name: "Player 16",
     supportsTv: true,
     animeOnly: true,
     // Classic /stream/s-2 needs HiAnime/Anikoto episode IDs (async resolve)
@@ -280,8 +286,12 @@ export const GENERAL_PLAY_ORDER: EmbedProviderId[] = [
   "autoembed",
 ];
 
-/** Anime uses the same default and general fallback order as other videos. */
-export const ANIME_PLAY_ORDER: EmbedProviderId[] = [...GENERAL_PLAY_ORDER];
+/** Anime play order: Cinezo (primary HD) → HiAnime → general hosts → resolvable fallbacks. */
+export const ANIME_PLAY_ORDER: EmbedProviderId[] = [
+  "cinezo",
+  "hianime",
+  ...GENERAL_PLAY_ORDER,
+];
 
 /**
  * Adults-only / hentai anime uses the full eleven TMDB servers — the same list
@@ -408,7 +418,7 @@ export function getProvidersForContentType(
     // distinguish that error shell from a working player, so keeping it in the
     // chain masks the remaining hosts. Re-add it if the backend recovers.
     const liveNatives = ANIME_EMBED_PROVIDERS.filter(
-      (p) => !p.needsResolve && p.id !== "megaplay",
+      (p) => !p.needsResolve,
     );
     const instantNatives = preferProviders(liveNatives, ["cinezo"]);
     const anidbStreams = ANIME_EMBED_PROVIDERS.filter((p) => p.id === "anidb");
